@@ -1,7 +1,8 @@
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Protocol, override
 
 from rich.console import Group
 from rich.filesize import decimal
@@ -10,22 +11,25 @@ from rich.progress import (
     BarColumn,
     DownloadColumn,
     Progress,
+    ProgressColumn,
     SpinnerColumn,
+    Task,
     TaskID,
     TextColumn,
     TimeElapsedColumn,
     TimeRemainingColumn,
-    TransferSpeedColumn,
 )
+from rich.text import Text
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import PurePath
 
     from rich.console import Console
-    from rich.text import Text
 
 REFRESHES_PER_SECOND = 8
+RATE_MIN_ELAPSED_SECONDS = 3.0
+RATE_WINDOW_SECONDS = 10.0
 
 
 class ProgressSink(Protocol):
@@ -207,16 +211,18 @@ class RichProgress:
     def begin(
         self, phase: str, files: int, total_bytes: int, unit: str = "files"
     ) -> None:
-        self._files_total = files
-        self._files_done = 0
-        self._unit = unit
-        self._in_flight.clear()
+        with self._lock:
+            self._files_total = files
+            self._files_done = 0
+            self._unit = unit
+            self._in_flight.clear()
+            label = self._files_label()
         # Each phase gets a new live region: a restarted one first erases as many
         # lines as it last drew, which by then are the notices printed after it.
         self._overall = _overall_progress()
         self._items = _item_progress()
         self._phase = self._overall.add_task(
-            phase, total=total_bytes or None, files=self._files_label()
+            phase, total=total_bytes or None, files=label
         )
         self._live = Live(
             Group(self._overall, self._items),
@@ -258,6 +264,42 @@ class RichProgress:
         return f"{self._files_done}/{self._files_total} {self._unit}"
 
 
+class StableTransferSpeedColumn(ProgressColumn):
+    """Shows a task's byte rate over its last ``window`` seconds, measured to now.
+
+    The rate is ``?`` until the task has run for ``min_elapsed`` seconds. Rich's
+    ``TransferSpeedColumn`` divides the bytes by the time between the first and the
+    last update, so files read from the page cache at the start of a phase show a
+    rate many times the sustained one.
+    """
+
+    def __init__(
+        self,
+        min_elapsed: float = RATE_MIN_ELAPSED_SECONDS,
+        window: float = RATE_WINDOW_SECONDS,
+    ) -> None:
+        super().__init__()
+        self._min_elapsed: float = min_elapsed
+        self._window: float = window
+        self._samples: dict[TaskID, deque[tuple[float, float]]] = {}
+
+    @override
+    def render(self, task: Task) -> Text:
+        elapsed = task.elapsed
+        if elapsed is None:
+            return _speed_text("?")
+        samples = self._samples.setdefault(task.id, deque())
+        samples.append((elapsed, task.completed))
+        # The oldest sample kept is the last one at or before the window's start.
+        while len(samples) > 1 and samples[1][0] <= elapsed - self._window:
+            _ = samples.popleft()
+        since, done = samples[0]
+        if elapsed < self._min_elapsed or elapsed == since:
+            return _speed_text("?")
+        rate = (task.completed - done) / (elapsed - since)
+        return _speed_text(f"{decimal(int(rate))}/s")
+
+
 def redraws_in_place(console: Console) -> bool:
     """Return whether ``console`` is a terminal that can move its cursor.
 
@@ -292,7 +334,7 @@ def _overall_progress() -> Progress:
         BarColumn(),
         TextColumn("{task.fields[files]}"),
         DownloadColumn(),
-        TransferSpeedColumn(),
+        StableTransferSpeedColumn(),
         TimeElapsedColumn(),
         TextColumn("ETA"),
         TimeRemainingColumn(),
@@ -306,3 +348,7 @@ def _item_progress() -> Progress:
         TimeElapsedColumn(),
         TextColumn("{task.description}", markup=False),
     )
+
+
+def _speed_text(text: str) -> Text:
+    return Text(text, style="progress.data.speed")

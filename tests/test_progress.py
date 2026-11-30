@@ -6,12 +6,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 from rich.console import Console
+from rich.progress import Progress
 from rich.text import Text
 
 from music_manager_runtime.progress import (
     HeartbeatProgress,
     ProgressState,
     RichProgress,
+    StableTransferSpeedColumn,
     print_plain,
     render_heartbeat,
     results_console,
@@ -224,3 +226,25 @@ def test_rich_progress_ignores_reports_outside_a_phase() -> None:
     progress.finished(Path("/music/a.flac"))
     progress.end()
     assert "a.flac" not in stream.getvalue()
+
+
+def test_the_rate_waits_for_a_stable_estimate_then_averages_over_a_window() -> None:
+    # 4 GB of cached files in the first second, then 100 MB/s.
+    samples = [(0.0, 0), (1.0, 4e9), (5.0, 4.5e9), (16.0, 5.6e9)]
+    now = [0.0]
+    progress = Progress(get_time=lambda: now[0])
+    task = progress.add_task("copying", total=None)
+    column = StableTransferSpeedColumn(min_elapsed=3, window=10)
+    shown: list[str] = []
+    for at, completed in samples:
+        now[0] = at
+        progress.update(task, completed=completed)
+        shown.append(column.render(progress.tasks[0]).plain)
+    assert shown == ["?", "?", "900.0 MB/s", "100.0 MB/s"]
+
+
+def test_the_rate_of_a_task_not_started_is_unknown() -> None:
+    progress = Progress()
+    _ = progress.add_task("copying", start=False, total=None)
+    column = StableTransferSpeedColumn()
+    assert column.render(progress.tasks[0]).plain == "?"
