@@ -1,0 +1,135 @@
+[project]
+name = "music-manager-runtime"
+version = "0.1.0"
+description = "Process runtime for command-line programs that manage files: errors, locks, subprocesses, signals, logging, progress, journals, and configuration."
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.14,<3.15"
+dependencies = [
+  "concurrent-log-handler>=0.9.31",
+  "cyclopts>=5.5.3",
+  "packaging>=26.4",
+  "platformdirs>=4.14.9",
+  "psutil>=7.2.2",
+  "pydantic>=2.14.4",
+  "rich>=15.0.0",
+]
+
+[dependency-groups]
+dev = [
+  "basedpyright==1.40.2",
+  "coverage==7.17.5",
+  "filelock==4.3.2",
+  "hypothesis==6.170.24",
+  "import-linter==2.17",
+  "pytest==9.2.0",
+  "pytest-cov==7.1.0",
+  "ruff==0.17.6",
+  "types-psutil==7.2.2.20261122",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  # Rules that conflict with the formatter
+  "W191",
+  "E111",
+  "E114",
+  "E117",
+  "D206",
+  "D300",
+  "Q000",
+  "Q001",
+  "Q002",
+  "Q003",
+  "Q004",
+  "COM812",
+  "COM819",
+  "ISC002",
+  # One rule of each pydocstyle pair
+  "D203",
+  "D213",
+  # Docstrings only where a name does not convey the behaviour
+  "D100",
+  "D101",
+  "D102",
+  "D103",
+  "D104",
+  "D105",
+  "D106",
+  "D107",
+  # No copyright header in each file; LICENSE states the copyright
+  "CPY001",
+]
+
+[tool.ruff.lint.flake8-type-checking]
+# pydantic reads these annotations at runtime.
+runtime-evaluated-base-classes = [
+  "pydantic.BaseModel",
+  "music_manager_runtime.config.FrozenModel",
+]
+# cyclopts reads these annotations at runtime.
+runtime-evaluated-decorators = [
+  "cyclopts.App.default",
+  "cyclopts.App.command",
+  "tests.test_cli.app.meta.default",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "D"]
+
+[tool.basedpyright]
+typeCheckingMode = "all"
+pythonVersion = "3.14"
+include = ["src", "tests", "scripts"]
+
+[tool.importlinter]
+root_package = "music_manager_runtime"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "the library imports no application"
+type = "forbidden"
+source_modules = ["music_manager_runtime"]
+forbidden_modules = ["beets_manager", "pura_manager"]
+
+[[tool.importlinter.contracts]]
+name = "each module imports only the layers below its own"
+type = "layers"
+containers = ["music_manager_runtime"]
+exhaustive = true
+layers = [
+  "cli | testing | transaction",
+  "config | dependencies | journal | scan | sqlite",
+  "actions | dirs | fs | lock | logs | metrics | priority | processes | progress | signals",
+  "errors",
+]
+
+[[tool.importlinter.contracts]]
+name = "only the cli module imports cyclopts"
+type = "protected"
+protected_modules = ["cyclopts"]
+allowed_importers = ["music_manager_runtime.cli"]
+
+[tool.pytest]
+minversion = "9.0"
+addopts = ["--strict-markers", "--import-mode=importlib"]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["music_manager_runtime"]
+patch = ["subprocess"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "@overload"]
