@@ -5,6 +5,7 @@ from music_manager_runtime import errors
 ERRORS = (
     errors.UsageError,
     errors.ConfigError,
+    errors.PriorityError,
     errors.MissingToolError,
     errors.LockHeldError,
     errors.AbortedError,

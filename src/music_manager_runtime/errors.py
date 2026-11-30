@@ -20,6 +20,10 @@ class ConfigError(AppError):
     pass
 
 
+class PriorityError(ConfigError):
+    """The process cannot take the configured CPU or I/O priority."""
+
+
 class MissingToolError(AppError):
     pass
 
