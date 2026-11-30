@@ -59,9 +59,10 @@ class ProgramStatus[T: str]:
     def describe(self) -> str:
         if self.problem is not None:
             return f"{self.program.tool}: {self.problem}"
-        return (
-            f"{self.program.tool} {self.version} (supported {self.program.supported})"
-        )
+        found = f"{self.program.tool} {self.version}"
+        if not self.program.supported:
+            return found
+        return f"{found} (supported {self.program.supported})"
 
 
 @dataclass(frozen=True, slots=True)

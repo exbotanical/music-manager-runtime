@@ -35,6 +35,13 @@ CLAMDSCAN = ExternalProgram(
     required=False,
 )
 
+ANY_FFMPEG = ExternalProgram(
+    "ffmpeg",
+    ("-version",),
+    re.compile(r"^ffmpeg version (?P<version>\S+)", re.MULTILINE),
+    SpecifierSet(),
+)
+
 
 def _runner(stdout: bytes, stderr: bytes = b"", returncode: int = 0) -> RecordedRunner:
     recording = Recording(returncode=returncode, stdout=stdout, stderr=stderr)
@@ -73,6 +80,13 @@ def test_inspect_judges_the_reported_version(
     report = inspect_programs([FFMPEG], _runner(*recording), search_path)
     (status,) = report.statuses
     assert (status.severity, status.describe()) == expected
+
+
+def test_an_empty_range_has_no_supported_clause(tmp_path: Path) -> None:
+    search_path = fake_tools(tmp_path, ["ffmpeg"])
+    runner = _runner(b"ffmpeg version 8.0\n")
+    (status,) = inspect_programs([ANY_FFMPEG], runner, search_path).statuses
+    assert status.describe() == "ffmpeg 8.0"
 
 
 @pytest.mark.parametrize(
