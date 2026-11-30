@@ -1,3 +1,4 @@
+import math
 import threading
 import time
 from collections import deque
@@ -17,7 +18,6 @@ from rich.progress import (
     TaskID,
     TextColumn,
     TimeElapsedColumn,
-    TimeRemainingColumn,
 )
 from rich.text import Text
 
@@ -265,12 +265,9 @@ class RichProgress:
 
 
 class StableTransferSpeedColumn(ProgressColumn):
-    """Shows a task's byte rate over its last ``window`` seconds, measured to now.
+    """Shows a task's byte rate over its last ``window`` seconds.
 
-    The rate is ``?`` until the task has run for ``min_elapsed`` seconds. Rich's
-    ``TransferSpeedColumn`` divides the bytes by the time between the first and the
-    last update, so files read from the page cache at the start of a phase show a
-    rate many times the sustained one.
+    The rate is ``?`` until the task has run for ``min_elapsed`` seconds.
     """
 
     def __init__(
@@ -279,25 +276,45 @@ class StableTransferSpeedColumn(ProgressColumn):
         window: float = RATE_WINDOW_SECONDS,
     ) -> None:
         super().__init__()
-        self._min_elapsed: float = min_elapsed
-        self._window: float = window
-        self._samples: dict[TaskID, deque[tuple[float, float]]] = {}
+        self._rate: _StableRate = _StableRate(min_elapsed, window)
 
     @override
     def render(self, task: Task) -> Text:
-        elapsed = task.elapsed
-        if elapsed is None:
-            return _speed_text("?")
-        samples = self._samples.setdefault(task.id, deque())
-        samples.append((elapsed, task.completed))
-        # The oldest sample kept is the last one at or before the window's start.
-        while len(samples) > 1 and samples[1][0] <= elapsed - self._window:
-            _ = samples.popleft()
-        since, done = samples[0]
-        if elapsed < self._min_elapsed or elapsed == since:
-            return _speed_text("?")
-        rate = (task.completed - done) / (elapsed - since)
-        return _speed_text(f"{decimal(int(rate))}/s")
+        rate = self._rate.sample(task)
+        shown = "?" if rate is None else f"{decimal(int(rate))}/s"
+        return Text(shown, style="progress.data.speed")
+
+
+class StableTimeRemainingColumn(ProgressColumn):
+    """Shows a task's time remaining at its rate over the last ``window`` seconds.
+
+    The time is ``-:--:--`` until the rate is stable or while no bytes move, and
+    empty for a task without a total.
+    """
+
+    # Rich's TimeRemainingColumn redraws twice a second, so the time does not jitter.
+    max_refresh: float | None = 0.5
+
+    def __init__(
+        self,
+        min_elapsed: float = RATE_MIN_ELAPSED_SECONDS,
+        window: float = RATE_WINDOW_SECONDS,
+    ) -> None:
+        super().__init__()
+        self._rate: _StableRate = _StableRate(min_elapsed, window)
+
+    @override
+    def render(self, task: Task) -> Text:
+        rate = self._rate.sample(task)
+        if task.total is None:
+            shown = ""
+        elif task.finished:
+            shown = _clock_time(0)
+        elif not rate:
+            shown = "-:--:--"
+        else:
+            shown = _clock_time(math.ceil((task.total - task.completed) / rate))
+        return Text(shown, style="progress.remaining")
 
 
 def redraws_in_place(console: Console) -> bool:
@@ -337,7 +354,7 @@ def _overall_progress() -> Progress:
         StableTransferSpeedColumn(),
         TimeElapsedColumn(),
         TextColumn("ETA"),
-        TimeRemainingColumn(),
+        StableTimeRemainingColumn(),
     )
 
 
@@ -350,5 +367,37 @@ def _item_progress() -> Progress:
     )
 
 
-def _speed_text(text: str) -> Text:
-    return Text(text, style="progress.data.speed")
+def _clock_time(seconds: int) -> str:
+    minutes, second = divmod(seconds, 60)
+    hours, minute = divmod(minutes, 60)
+    return f"{hours:d}:{minute:02d}:{second:02d}"
+
+
+class _StableRate:
+    """Estimates a task's rate over its last ``window`` seconds, measured to now.
+
+    Rich's ``Task.speed`` divides the steps by the time between the first and the
+    last update, so files read from the page cache at the start of a phase give a
+    rate many times the sustained one. ``sample`` returns None until the task has
+    run for ``min_elapsed`` seconds.
+    """
+
+    def __init__(self, min_elapsed: float, window: float) -> None:
+        self._min_elapsed: float = min_elapsed
+        self._window: float = window
+        self._samples: dict[TaskID, deque[tuple[float, float]]] = {}
+
+    def sample(self, task: Task) -> float | None:
+        """Record the task's progress now, and return its rate in steps per second."""
+        elapsed = task.elapsed
+        if elapsed is None:
+            return None
+        samples = self._samples.setdefault(task.id, deque())
+        samples.append((elapsed, task.completed))
+        # The oldest sample kept is the last one at or before the window's start.
+        while len(samples) > 1 and samples[1][0] <= elapsed - self._window:
+            _ = samples.popleft()
+        since, done = samples[0]
+        if elapsed < self._min_elapsed or elapsed == since:
+            return None
+        return (task.completed - done) / (elapsed - since)

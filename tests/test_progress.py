@@ -13,6 +13,7 @@ from music_manager_runtime.progress import (
     HeartbeatProgress,
     ProgressState,
     RichProgress,
+    StableTimeRemainingColumn,
     StableTransferSpeedColumn,
     print_plain,
     render_heartbeat,
@@ -248,3 +249,30 @@ def test_the_rate_of_a_task_not_started_is_unknown() -> None:
     _ = progress.add_task("copying", start=False, total=None)
     column = StableTransferSpeedColumn()
     assert column.render(progress.tasks[0]).plain == "?"
+
+
+def test_the_eta_waits_for_a_stable_rate_then_divides_the_remaining_bytes() -> None:
+    # 4 GB of cached files in the first second, then 100 MB/s, then done.
+    samples = [(0.0, 0), (1.0, 4e9), (5.0, 4.5e9), (16.0, 5.6e9), (17.0, 6.6e9)]
+    now = [0.0]
+    progress = Progress(get_time=lambda: now[0])
+    task = progress.add_task("copying", total=6.6e9)
+    column = StableTimeRemainingColumn(min_elapsed=3, window=10)
+    shown: list[str] = []
+    for at, completed in samples:
+        now[0] = at
+        progress.update(task, completed=completed)
+        shown.append(column.render(progress.tasks[0]).plain)
+    assert shown == ["-:--:--", "-:--:--", "0:00:03", "0:00:10", "0:00:00"]
+
+
+@pytest.mark.parametrize(
+    ("start", "total", "expected"), [(True, None, ""), (False, 10.0, "-:--:--")]
+)
+def test_the_eta_of_an_unsized_or_unstarted_task_is_unknown(
+    *, start: bool, total: float | None, expected: str
+) -> None:
+    progress = Progress()
+    _ = progress.add_task("copying", start=start, total=total)
+    column = StableTimeRemainingColumn()
+    assert column.render(progress.tasks[0]).plain == expected
