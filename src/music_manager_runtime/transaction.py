@@ -71,6 +71,10 @@ def _nothing() -> None:
     pass
 
 
+def _ignore(_: object) -> None:
+    pass
+
+
 @dataclass(slots=True)
 class _AbortGate:
     """Lets a signal stop the unit until it commits or starts to roll back."""
@@ -147,14 +151,16 @@ class Recovery[R, S, E: JournalRecord]:
     """Settles every unit that an earlier process left between begin and end.
 
     ``restore`` returns None for a journal that records nothing begun, which
-    recovery deletes. Run it under the lock that the transactions run under, before
-    anything else.
+    recovery deletes. ``on_settled`` receives each unit as soon as it settles, before
+    the next unit's journal is read. Run it under the lock that the transactions run
+    under, before anything else.
     """
 
     journals: JournalStore[E]
     phases: Phases[R, S]
     restore: Callable[[Journal[E]], S | None]
     fault: Callable[[], None] = _nothing
+    on_settled: Callable[[Recovered[S]], None] = _ignore
 
     def recover_all(self) -> list[Recovered[S]]:
         recovered: list[Recovered[S]] = []
@@ -167,5 +173,7 @@ class Recovery[R, S, E: JournalRecord]:
                 continue
             outcome = self.phases.settle(state, journal)
             log.info("recovery: %s %s", outcome, path.name)
-            recovered.append(Recovered(state, outcome))
+            settled = Recovered(state, outcome)
+            self.on_settled(settled)
+            recovered.append(settled)
         return recovered

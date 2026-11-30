@@ -10,6 +10,7 @@ from music_manager_runtime.transaction import (
     Phase,
     PhaseKind,
     Phases,
+    Recovered,
     Recovery,
     Transaction,
 )
@@ -302,4 +303,23 @@ def test_recovery_settles_every_pending_unit(tmp_path: Path) -> None:
     assert (observed, _files(tmp_path)) == (
         [("one", Outcome.COMPLETED), ("two", Outcome.ROLLED_BACK)],
         ["journal", "one"],
+    )
+
+
+def test_recovery_reports_each_unit_as_it_settles(tmp_path: Path) -> None:
+    store = journal_store(tmp_path / "journal")
+    for name in ("one", "two"):
+        unit = Unit(store.create(f"unit-{name}"), tmp_path / name)
+        for phase in PHASES.steps[:2]:
+            phase.run(unit)
+    settled: list[tuple[str, Outcome, int]] = []
+
+    def report(item: Recovered[Unit]) -> None:
+        settled.append((item.state.target.name, item.outcome, len(store.pending())))
+
+    recovery = Recovery(store, PHASES, _restore, on_settled=report)
+    recovered = recovery.recover_all()
+    assert (settled, [item.state.target.name for item in recovered]) == (
+        [("one", Outcome.ROLLED_BACK, 1), ("two", Outcome.ROLLED_BACK, 0)],
+        ["one", "two"],
     )
