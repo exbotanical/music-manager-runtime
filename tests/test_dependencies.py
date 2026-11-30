@@ -126,6 +126,36 @@ def test_ensure_passes_a_program_whose_unreadable_version_any_range_accepts(
 
 
 @pytest.mark.parametrize(
+    ("recording", "expected"),
+    [
+        (
+            (b"ffmpeg version 8.0 built\nconfiguration: x\n", b"", 0),
+            "ffmpeg version 8.0 built",
+        ),
+        ((b"ffmpeg version 8.0", b"", 0), "ffmpeg version 8.0"),
+        ((b"ffmpeg version 8.0\r\n", b"", 0), "ffmpeg version 8.0\r"),
+        ((b"", b"ffmpeg version 7.1.2\n", 0), ""),
+        ((b"usage: ffmpeg\n", b"", 0), "usage: ffmpeg"),
+        ((b"ffmpeg version N-1\n", b"", 0), "ffmpeg version N-1"),
+        ((b"\xff ffmpeg\n", b"", 1), "\ufffd ffmpeg"),
+    ],
+)
+def test_the_version_line_is_the_first_line_of_standard_output(
+    tmp_path: Path, recording: tuple[bytes, bytes, int], expected: str
+) -> None:
+    search_path = fake_tools(tmp_path, ["ffmpeg"])
+    report = inspect_programs([FFMPEG], _runner(*recording), search_path)
+    (status,) = report.statuses
+    assert status.version_line == expected
+
+
+def test_a_program_not_run_has_no_version_line(tmp_path: Path) -> None:
+    report = inspect_programs([FFMPEG], RecordedRunner([]), fake_tools(tmp_path, []))
+    (status,) = report.statuses
+    assert status.version_line is None
+
+
+@pytest.mark.parametrize(
     ("program", "expected"),
     [
         (FFMPEG, ("failure", "ffmpeg: not installed")),

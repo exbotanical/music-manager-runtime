@@ -1,5 +1,5 @@
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.metadata import PackageNotFoundError, requires
 from typing import TYPE_CHECKING, Literal
 
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
     from packaging.specifiers import SpecifierSet
 
-    from .processes import CommandRunner
+    from .processes import CommandRunner, CompletedCommand
 
 SCRATCH = "{scratch}"
 NOT_INSTALLED = "not installed"
@@ -44,11 +44,19 @@ class ExternalProgram[T: str]:
 
 @dataclass(frozen=True, slots=True)
 class ProgramStatus[T: str]:
-    """The outcome of one program's check.
+    r"""The outcome of one program's check.
 
     A missing optional program is a warning. A program whose version output has no
     readable version is a warning when ``supported`` is empty, because any version
     is accepted, and a failure otherwise. Every other problem is a failure.
+
+    ``version_line`` is the first line of the version command's standard output,
+    ``stdout.decode(errors="replace").partition("\n")[0]``: UTF-8 text, with
+    U+FFFD for undecodable bytes, up to and excluding the first line feed. A
+    carriage return before that line feed is kept, and output without a line feed
+    is kept whole. It is set whenever the command ran, whatever its exit status and
+    whether or not a version was read; it is empty when the command printed nothing
+    to standard output, and None when the program is not installed.
     """
 
     program: ExternalProgram[T]
@@ -56,6 +64,7 @@ class ProgramStatus[T: str]:
     version: Version | None
     problem: str | None
     version_unreadable: bool = False
+    version_line: str | None = None
 
     @property
     def severity(self) -> Severity:
@@ -138,6 +147,14 @@ def _inspect[T: str](
     with tempfile.TemporaryDirectory(prefix="version-") as scratch:
         argv = [path, *(part.replace(SCRATCH, scratch) for part in program.arguments)]
         completed = capture(runner, argv)
+    version_line = completed.stdout.decode(errors="replace").partition("\n")[0]
+    status = _read(program, path, completed)
+    return replace(status, version_line=version_line)
+
+
+def _read[T: str](
+    program: ExternalProgram[T], path: str, completed: CompletedCommand
+) -> ProgramStatus[T]:
     shown = " ".join([program.tool, *program.arguments])
     if completed.returncode != 0:
         problem = f"{shown} exited with status {completed.returncode}"
