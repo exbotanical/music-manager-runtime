@@ -31,7 +31,8 @@ class ExternalProgram[T: str]:
     Running the program with ``arguments`` prints its version. Each ``{scratch}``
     in an argument becomes the path of an empty temporary directory, for a program
     that writes files before it reports. ``pattern`` has a group named ``version``
-    and is searched in standard output, then in standard error.
+    and is searched in standard output, then in standard error. An empty
+    ``supported`` accepts every version.
     """
 
     tool: T
@@ -43,16 +44,26 @@ class ExternalProgram[T: str]:
 
 @dataclass(frozen=True, slots=True)
 class ProgramStatus[T: str]:
+    """The outcome of one program's check.
+
+    A missing optional program is a warning. A program whose version output has no
+    readable version is a warning when ``supported`` is empty, because any version
+    is accepted, and a failure otherwise. Every other problem is a failure.
+    """
+
     program: ExternalProgram[T]
     path: str | None
     version: Version | None
     problem: str | None
+    version_unreadable: bool = False
 
     @property
     def severity(self) -> Severity:
         if self.problem is None:
             return "ok"
         if self.path is None and not self.program.required:
+            return "warning"
+        if self.version_unreadable and not self.program.supported:
             return "warning"
         return "failure"
 
@@ -134,7 +145,8 @@ def _inspect[T: str](
     output = b"\n".join((completed.stdout, completed.stderr))
     found = program.pattern.search(output.decode(errors="replace"))
     if found is None:
-        return ProgramStatus(program, path, None, f"{shown} printed no version")
+        problem = f"{shown} printed no version"
+        return ProgramStatus(program, path, None, problem, version_unreadable=True)
     return _judge(program, path, found["version"])
 
 
@@ -144,7 +156,8 @@ def _judge[T: str](
     try:
         version = Version(text)
     except InvalidVersion:
-        return ProgramStatus(program, path, None, f"{text!r} is not a version number")
+        problem = f"{text!r} is not a version number"
+        return ProgramStatus(program, path, None, problem, version_unreadable=True)
     if not program.supported.contains(version):
         problem = f"version {version} is outside {program.supported}"
         return ProgramStatus(program, path, version, problem)

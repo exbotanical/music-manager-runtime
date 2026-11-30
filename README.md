@@ -44,7 +44,7 @@ To upgrade, change the tag and run `uv lock --upgrade-package music-manager-runt
 | `sqlite` | A SQLite database in WAL mode with numbered migrations, shared by processes. |
 | `journal` | A write-ahead log of fsynced JSON-lines records per unit of work. |
 | `transaction` | Journaled phases that leave each unit whole or absent after a crash, and their recovery. |
-| `dependencies` | Version checks of external programs against declared ranges. |
+| `dependencies` | Version checks of external programs against declared ranges. An empty range accepts every version, and a version that cannot be read is then a warning. |
 | `cli` | The cyclopts application, the command runner, and the exit-code table. |
 | `testing` | Recorded command runners, fake tools, environment isolation, and lock holders. |
 

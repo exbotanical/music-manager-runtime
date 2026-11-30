@@ -90,6 +90,42 @@ def test_an_empty_range_has_no_supported_clause(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    ("recording", "expected"),
+    [
+        (
+            (b"ffmpeg version N-1234-gabc\n", b"", 0),
+            ("warning", "ffmpeg: 'N-1234-gabc' is not a version number"),
+        ),
+        (
+            (b"usage: ffmpeg\n", b"", 0),
+            ("warning", "ffmpeg: ffmpeg -version printed no version"),
+        ),
+        (
+            (b"ffmpeg version 8.0\n", b"", 1),
+            ("failure", "ffmpeg: ffmpeg -version exited with status 1"),
+        ),
+    ],
+)
+def test_an_unreadable_version_is_a_warning_when_the_range_is_empty(
+    tmp_path: Path,
+    recording: tuple[bytes, bytes, int],
+    expected: tuple[Severity, str],
+) -> None:
+    search_path = fake_tools(tmp_path, ["ffmpeg"])
+    report = inspect_programs([ANY_FFMPEG], _runner(*recording), search_path)
+    (status,) = report.statuses
+    assert (status.severity, status.describe()) == expected
+
+
+def test_ensure_passes_a_program_whose_unreadable_version_any_range_accepts(
+    tmp_path: Path,
+) -> None:
+    search_path = fake_tools(tmp_path, ["ffmpeg"])
+    tools = ensure_programs([ANY_FFMPEG], _runner(b"usage: ffmpeg\n"), search_path)
+    assert tools.path("ffmpeg") == str(tmp_path / "ffmpeg")
+
+
+@pytest.mark.parametrize(
     ("program", "expected"),
     [
         (FFMPEG, ("failure", "ffmpeg: not installed")),
