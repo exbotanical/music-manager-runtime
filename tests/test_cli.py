@@ -51,10 +51,17 @@ app = command_app(
 def launch(
     *tokens: Annotated[str, Parameter(show=False, allow_leading_hyphen=True)],
     fail_early: bool = False,
+    unwritable_log: bool = False,
 ) -> int:
     if fail_early:
         message = "no configuration"
         raise ConfigError(message)
+    if unwritable_log:
+        # A regular file stands where the log directory goes, so creating it fails.
+        Path.home().mkdir(parents=True, exist_ok=True)
+        blocked = Path.home() / "blocked"
+        _ = blocked.write_text("")
+        _ = LoggingSession(LoggingLevels(), blocked / LOG_FILE_NAME, RedactingFilter())
     results: list[object] = []
 
     def command() -> object:
@@ -204,3 +211,8 @@ def test_invoke_logs_its_start_and_exit(
         "start ['demo', 'run']",
         True,
     )
+
+
+def test_run_meta_writes_an_os_error_before_the_command_as_a_notice() -> None:
+    code, notices = _run_meta(["--unwritable-log"])
+    assert (code, notices.startswith("demo: "), notices.count("\n")) == (2, True, 1)

@@ -111,9 +111,10 @@ def run_meta(
 ) -> int:
     """Run ``app.meta`` on ``argv`` and return the exit code; never exit the process.
 
-    cyclopts prints a usage error itself; any other ``AppError`` that escapes the
-    meta command is written to ``notices``. A KeyboardInterrupt, which a signal
-    raises before the application installs its handlers, also returns its code.
+    cyclopts prints a usage error itself; any other ``AppError``, and any
+    ``OSError``, that escapes the meta command is written to ``notices``. A
+    KeyboardInterrupt, which a signal raises before the application installs its
+    handlers, also returns its code.
     """
     results: list[int] = []
 
@@ -124,7 +125,7 @@ def run_meta(
         app.meta(argv, exit_on_error=False, result_action=keep)
     except (CycloptsError, KeyboardInterrupt) as error:
         return codes.code_for(error)
-    except AppError as error:
+    except (AppError, OSError) as error:
         write_notice(notices, prefix, str(error))
         return codes.code_for(error)
     return results[0] if results else codes.ok
