@@ -33,6 +33,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The commit message check reads every commit of the pull request.
+          fetch-depth: 0
 
       - name: Setup uv
         uses: astral-sh/setup-uv@v10.4.0
@@ -44,3 +47,12 @@ jobs:
 
       - name: Hooks
         run: uv run --frozen pre-commit run --all-files --show-diff-on-failure
+
+      - name: Commit messages
+        if: github.event_name == 'pull_request'
+        env:
+          FROM_REF: ${{ github.event.pull_request.base.sha }}
+          TO_REF: ${{ github.event.pull_request.head.sha }}
+        run: >-
+          uv run --frozen pre-commit run commitizen-branch --hook-stage pre-push
+          --from-ref "$FROM_REF" --to-ref "$TO_REF"

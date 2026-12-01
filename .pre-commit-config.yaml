@@ -72,3 +72,4 @@ repos:
     rev: v4.20.1
     hooks:
       - id: commitizen
+      - id: commitizen-branch

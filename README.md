@@ -71,4 +71,5 @@ on Markdown files, and `lint-imports`; a hook that changes a file stops the comm
 so that the change can be staged. The commit-msg hook rejects a message that breaks
 the Conventional Commits rules of `@commitlint/config-conventional`, which
 `[tool.commitizen]` in `pyproject.toml` encodes. A second GitHub Actions job runs
-every hook on every file.
+every hook on every file and, on a pull request, applies the commit-msg rules to
+each commit of the pull request.
