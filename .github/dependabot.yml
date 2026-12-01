@@ -1,0 +1,30 @@
+version: 2
+
+# One pull request updates every ecosystem, so that a tool pinned both as a hook
+# revision and as a dev dependency moves to the new version in one commit.
+multi-ecosystem-groups:
+  dependencies:
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    patterns:
+      - '*'
+    multi-ecosystem-group: dependencies
+
+  - package-ecosystem: pre-commit
+    directory: /
+    patterns:
+      - '*'
+    multi-ecosystem-group: dependencies
+
+  - package-ecosystem: uv
+    directory: /
+    patterns:
+      - '*'
+    multi-ecosystem-group: dependencies

@@ -74,6 +74,14 @@ the Conventional Commits rules of `@commitlint/config-conventional`, which
 every hook on every file and, on a pull request, applies the commit-msg rules to
 each commit of the pull request.
 
+Each week, Dependabot opens one pull request that updates the actions, the hook
+revisions, the uv dependencies, and `uv.lock`. The `ruff-pre-commit` and
+`commitizen` hook revisions name the versions of the `ruff==` and `commitizen==`
+pins of the dev group, and the pull request moves a revision and its pin together
+when both releases are published. The `uv-pre-commit` revision names the uv
+version of each setup-uv step, which Dependabot does not update; a pull request
+that moves that revision must set the same version in the workflows.
+
 Pushing a tag such as `v0.1.2` starts the Release workflow, which builds the sdist
 and the wheel with `uv build` and creates a GitHub release of the tag with both
 files attached. The release notes list the `feat`, `fix`, `refactor`, and `perf`
