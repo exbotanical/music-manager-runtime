@@ -82,8 +82,9 @@ when both releases are published. The `uv-pre-commit` revision names the uv
 version of each setup-uv step, which Dependabot does not update; a pull request
 that moves that revision must set the same version in the workflows.
 
-Pushing a tag such as `v0.1.2` starts the Release workflow, which builds the sdist
-and the wheel with `uv build` and creates a GitHub release of the tag with both
-files attached. The release notes list the `feat`, `fix`, `refactor`, and `perf`
-commits since the previous tag, as `cz changelog` groups them with the settings
-of `[tool.commitizen]`. Nothing is published to PyPI.
+Pushing a tag such as `v0.1.2` starts the Release workflow. The workflow fails when
+the tag differs from `v` followed by the version in `pyproject.toml`; otherwise it
+builds the sdist and the wheel with `uv build` and creates a GitHub release of the
+tag with both files attached. The release notes list the `feat`, `fix`, `refactor`,
+and `perf` commits since the previous tag, as `cz changelog` groups them with the
+settings of `[tool.commitizen]`. Nothing is published to PyPI.

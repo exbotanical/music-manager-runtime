@@ -24,6 +24,14 @@ jobs:
         with:
           version: '0.13.10'
 
+      - name: Version
+        run: |
+          version=$(uv version --short)
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::The tag $GITHUB_REF_NAME differs from v$version."
+            exit 1
+          fi
+
       - name: Install
         run: uv sync --locked
 
