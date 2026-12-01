@@ -73,3 +73,9 @@ the Conventional Commits rules of `@commitlint/config-conventional`, which
 `[tool.commitizen]` in `pyproject.toml` encodes. A second GitHub Actions job runs
 every hook on every file and, on a pull request, applies the commit-msg rules to
 each commit of the pull request.
+
+Pushing a tag such as `v0.1.2` starts the Release workflow, which builds the sdist
+and the wheel with `uv build` and creates a GitHub release of the tag with both
+files attached. The release notes list the `feat`, `fix`, `refactor`, and `perf`
+commits since the previous tag, as `cz changelog` groups them with the settings
+of `[tool.commitizen]`. Nothing is published to PyPI.

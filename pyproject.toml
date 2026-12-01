@@ -18,6 +18,7 @@ dependencies = [
 [dependency-groups]
 dev = [
   "basedpyright==1.40.2",
+  "commitizen==4.20.1",
   "coverage==7.17.5",
   "filelock==4.3.2",
   "hypothesis==6.170.24",
@@ -138,6 +139,7 @@ exclude_also = ["if TYPE_CHECKING:", "@overload"]
 # The commit-msg hook applies the rules of @commitlint/config-conventional.
 [tool.commitizen]
 name = "cz_customize"
+tag_format = "v$version"
 # The messages that commitlint ignores by default
 allowed_prefixes = [
   "Merge",
@@ -165,6 +167,11 @@ schema_pattern = '''
 (?:\n(?:[^\n]{0,100}|[^\n]*\bhttps?://\S[^\n]*))*
 \Z
 '''
+# The release notes list the feat, fix, refactor, and perf commits, as
+# cz_conventional_commits does.
+commit_parser = '^((?P<change_type>feat|fix|refactor|perf|BREAKING CHANGE)(?:\((?P<scope>[^()\r\n]*)\)|\()?(?P<breaking>!)?|\w+!):\s(?P<message>.*)?'
+changelog_pattern = '^((BREAKING[\-\ ]CHANGE|\w+)(\(.+\))?!?):'
+change_type_map = { feat = "Feat", fix = "Fix", refactor = "Refactor", perf = "Perf" }
 
 # The schema of pyproject.toml would sort its tables and arrays.
 [tool.tombi.schema.format.rules]
