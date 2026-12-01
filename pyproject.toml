@@ -22,6 +22,7 @@ dev = [
   "filelock==4.3.2",
   "hypothesis==6.170.24",
   "import-linter==2.17",
+  "pre-commit==4.7.0",
   "pytest==9.2.0",
   "pytest-cov==7.1.0",
   "ruff==0.17.6",
@@ -133,3 +134,34 @@ fail_under = 90
 show_missing = true
 skip_covered = true
 exclude_also = ["if TYPE_CHECKING:", "@overload"]
+
+# The commit-msg hook applies the rules of @commitlint/config-conventional.
+[tool.commitizen]
+name = "cz_customize"
+# The messages that commitlint ignores by default
+allowed_prefixes = [
+  "Merge",
+  "Revert ",
+  "revert ",
+  "Reapply ",
+  "reapply ",
+  "amend!",
+  "fixup!",
+  "squash!",
+  "Automatic merge",
+  "Auto-merged ",
+]
+
+[tool.commitizen.customize]
+schema_pattern = '''
+(?x)
+(?=[^\n]{1,100}(?:\n|\Z))                   # header-max-length
+(?:build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)  # type-enum, type-case
+(?:\([^\n]*\))?
+!?:[ ]
+(?![A-Z])                                   # subject-case
+[^\n]*[^\s.]                                # subject-empty, subject-full-stop, header-trim
+# body-max-line-length and footer-max-line-length, which exempt a line with a URL
+(?:\n(?:[^\n]{0,100}|[^\n]*\bhttps?://\S[^\n]*))*
+\Z
+'''

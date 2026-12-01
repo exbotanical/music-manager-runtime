@@ -55,8 +55,17 @@ names.
 
 ```bash
 uv sync
+uv run pre-commit install
 scripts/check.bash
 ```
 
 `scripts/check.bash` checks the lock file, formatting, lint, types, and import
-contracts, then runs the tests with a branch coverage gate.
+contracts, then runs the tests with a branch coverage gate. GitHub Actions runs it
+on each push to `master` and on each pull request against `master`.
+
+`uv run pre-commit install` installs the git hooks of `.pre-commit-config.yaml`
+once per clone. Before each commit, the hooks run `uv lock`, `ruff check --fix`,
+`ruff format`, and `lint-imports`; a hook that changes a file stops the commit so
+that the change can be staged. The commit-msg hook rejects a message that breaks
+the Conventional Commits rules of `@commitlint/config-conventional`, which
+`[tool.commitizen]` in `pyproject.toml` encodes.
