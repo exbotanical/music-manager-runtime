@@ -26,27 +26,27 @@ To upgrade, change the tag and run `uv lock --upgrade-package music-manager-runt
 
 ## Modules
 
-| Module | Purpose |
-| --- | --- |
-| `errors` | The `AppError` hierarchy, which carries no exit codes. |
-| `dirs` | The XDG configuration, data, cache, state, and log directories of a program. |
-| `fs` | SHA-256 digests, file stamps, atomic writes, and fsync helpers. |
-| `scan` | A folder scanner with ignore and skip patterns. |
-| `lock` | A flock(2) lock, shared or exclusive, that excludes `filelock` on the same file. |
-| `logs` | A rotating log file fed through a queue, with secret redaction and an optional one-line echo of each warning and error. |
-| `priority` | CPU and I/O priority, and the worker count. |
-| `processes` | Subprocesses in their own process groups, and tool resolution on a search path. |
-| `signals` | Two-stage SIGINT and SIGTERM handling: the first signal drains, the second aborts. |
-| `progress` | One progress protocol with heartbeat-line and Rich live views, and the console that prints results above a live view. |
-| `metrics` | A recorder of task timings, spans, and resource usage. |
-| `actions` | An action runner that performs actions or, in a dry run, prints their descriptions. |
-| `config` | TOML loading and merging, validation error text, and shared settings models. |
-| `sqlite` | A SQLite database in WAL mode with numbered migrations, shared by processes. |
-| `journal` | A write-ahead log of fsynced JSON-lines records per unit of work. |
-| `transaction` | Journaled phases that leave each unit whole or absent after a crash, and their recovery. |
+| Module         | Purpose                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `errors`       | The `AppError` hierarchy, which carries no exit codes.                                                                                                  |
+| `dirs`         | The XDG configuration, data, cache, state, and log directories of a program.                                                                            |
+| `fs`           | SHA-256 digests, file stamps, atomic writes, and fsync helpers.                                                                                         |
+| `scan`         | A folder scanner with ignore and skip patterns.                                                                                                         |
+| `lock`         | A flock(2) lock, shared or exclusive, that excludes `filelock` on the same file.                                                                        |
+| `logs`         | A rotating log file fed through a queue, with secret redaction and an optional one-line echo of each warning and error.                                 |
+| `priority`     | CPU and I/O priority, and the worker count.                                                                                                             |
+| `processes`    | Subprocesses in their own process groups, and tool resolution on a search path.                                                                         |
+| `signals`      | Two-stage SIGINT and SIGTERM handling: the first signal drains, the second aborts.                                                                      |
+| `progress`     | One progress protocol with heartbeat-line and Rich live views, and the console that prints results above a live view.                                   |
+| `metrics`      | A recorder of task timings, spans, and resource usage.                                                                                                  |
+| `actions`      | An action runner that performs actions or, in a dry run, prints their descriptions.                                                                     |
+| `config`       | TOML loading and merging, validation error text, and shared settings models.                                                                            |
+| `sqlite`       | A SQLite database in WAL mode with numbered migrations, shared by processes.                                                                            |
+| `journal`      | A write-ahead log of fsynced JSON-lines records per unit of work.                                                                                       |
+| `transaction`  | Journaled phases that leave each unit whole or absent after a crash, and their recovery.                                                                |
 | `dependencies` | Version checks of external programs against declared ranges. An empty range accepts every version, and a version that cannot be read is then a warning. |
-| `cli` | The cyclopts application, the command runner, and the exit-code table. |
-| `testing` | Recorded command runners, fake tools, environment isolation, and lock holders. |
+| `cli`          | The cyclopts application, the command runner, and the exit-code table.                                                                                  |
+| `testing`      | Recorded command runners, fake tools, environment isolation, and lock holders.                                                                          |
 
 ## Development
 
