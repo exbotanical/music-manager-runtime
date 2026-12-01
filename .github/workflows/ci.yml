@@ -48,8 +48,12 @@ jobs:
       - name: Hooks
         run: uv run --frozen pre-commit run --all-files --show-diff-on-failure
 
+      # The commit bodies of Dependabot can contain lines over 100 characters
+      # without a URL, which the commit-msg rules reject.
       - name: Commit messages
-        if: github.event_name == 'pull_request'
+        if: >-
+          github.event_name == 'pull_request'
+          && github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           FROM_REF: ${{ github.event.pull_request.base.sha }}
           TO_REF: ${{ github.event.pull_request.head.sha }}
