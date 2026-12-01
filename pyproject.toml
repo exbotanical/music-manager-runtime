@@ -165,3 +165,8 @@ schema_pattern = '''
 (?:\n(?:[^\n]{0,100}|[^\n]*\bhttps?://\S[^\n]*))*
 \Z
 '''
+
+# The schema of pyproject.toml would sort its tables and arrays.
+[tool.tombi.schema.format.rules]
+array-values-order.enabled = false
+table-keys-order.enabled = false

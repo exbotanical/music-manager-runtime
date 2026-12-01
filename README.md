@@ -64,8 +64,11 @@ contracts, then runs the tests with a branch coverage gate. GitHub Actions runs 
 on each push to `master` and on each pull request against `master`.
 
 `uv run pre-commit install` installs the git hooks of `.pre-commit-config.yaml`
-once per clone. Before each commit, the hooks run `uv lock`, `ruff check --fix`,
-`ruff format`, and `lint-imports`; a hook that changes a file stops the commit so
-that the change can be staged. The commit-msg hook rejects a message that breaks
+once per clone. Before each commit, the hooks end each text file with one newline,
+remove trailing whitespace, and run `uv lock`, `ruff check --fix`, `ruff format`,
+`tombi format` and `tombi lint` on TOML files, `yamllint` on YAML files, `mdformat`
+on Markdown files, and `lint-imports`; a hook that changes a file stops the commit
+so that the change can be staged. The commit-msg hook rejects a message that breaks
 the Conventional Commits rules of `@commitlint/config-conventional`, which
-`[tool.commitizen]` in `pyproject.toml` encodes.
+`[tool.commitizen]` in `pyproject.toml` encodes. A second GitHub Actions job runs
+every hook on every file.
