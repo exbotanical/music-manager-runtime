@@ -1,6 +1,6 @@
 [project]
 name = "music-manager-runtime"
-version = "0.1.1"
+version = "0.2.0"
 description = "Process runtime for command-line programs that manage files: errors, locks, subprocesses, signals, logging, progress, journals, and configuration."
 license = "MIT"
 license-files = ["LICENSE"]
