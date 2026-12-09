@@ -35,7 +35,7 @@ To upgrade, change the tag and run `uv lock --upgrade-package music-manager-runt
 | `lock`         | A flock(2) lock, shared or exclusive, that excludes `filelock` on the same file.                                                                        |
 | `logs`         | A rotating log file fed through a queue, with secret redaction and an optional one-line echo of each warning and error.                                 |
 | `priority`     | CPU and I/O priority, and the worker count.                                                                                                             |
-| `processes`    | Subprocesses in their own process groups, and tool resolution on a search path.                                                                         |
+| `processes`    | Subprocesses in their own process groups, stdin streamed from the first bytes of a file (`FileSlice`), and tool resolution on a search path.            |
 | `signals`      | Two-stage SIGINT and SIGTERM handling: the first signal drains, the second aborts.                                                                      |
 | `progress`     | One progress protocol with heartbeat-line and Rich live views, and the console that prints results above a live view.                                   |
 | `metrics`      | A recorder of task timings, spans, and resource usage.                                                                                                  |

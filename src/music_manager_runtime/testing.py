@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from .processes import (
     ChildRegistry,
     CompletedCommand,
+    FileSlice,
     StreamedCommand,
     SubprocessRunner,
     capture,
@@ -66,14 +67,23 @@ class RecordedRunner:
 
     A pattern is a sequence of globs that must match argv elements in order, not
     necessarily adjacent ones. A command that matches no pattern raises LookupError.
+    The file of ``stdin`` is opened and closed unread, so that it raises the
+    ``OSError`` that ``SubprocessRunner`` raises for it.
     """
 
     recordings: Sequence[tuple[tuple[str, ...], Recording]]
 
     def stream[T](
-        self, argv: Sequence[str], consume: Callable[[BinaryIO], T]
+        self,
+        argv: Sequence[str],
+        consume: Callable[[BinaryIO], T],
+        *,
+        stdin: FileSlice | None = None,
     ) -> StreamedCommand[T]:
         command = tuple(argv)
+        if stdin is not None:
+            with stdin.path.open("rb"):
+                pass
         for pattern, recording in self.recordings:
             if _matches(pattern, command):
                 time.sleep(recording.seconds)
