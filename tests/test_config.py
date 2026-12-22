@@ -166,3 +166,23 @@ def test_settings_reject_values_outside_their_constraints(
 ) -> None:
     with pytest.raises(ValidationError):
         _ = model.model_validate(data)
+
+
+@pytest.mark.parametrize(
+    ("model", "field", "description"),
+    [
+        (ResourceSettings, "workers", "0 means one per physical core."),
+        (
+            OutputSettings,
+            "heartbeat_seconds",
+            (
+                "The interval of progress lines when stderr is not a terminal or TERM"
+                " is dumb."
+            ),
+        ),
+    ],
+)
+def test_settings_schema_describes_the_field(
+    model: type[FrozenModel], field: str, description: str
+) -> None:
+    assert model.model_json_schema()["properties"][field]["description"] == description

@@ -103,7 +103,7 @@ class FrozenModel(BaseModel):
 
 
 class ResourceSettings(FrozenModel):
-    workers: Annotated[int, Field(ge=0)]
+    workers: Annotated[int, Field(ge=0, description="0 means one per physical core.")]
     nice: Annotated[int, Field(ge=-20, le=19)]
     io_class: IoClass
 
@@ -115,4 +115,13 @@ class LoggingSettings(FrozenModel):
 
 
 class OutputSettings(FrozenModel):
-    heartbeat_seconds: Annotated[float, Field(gt=0)]
+    heartbeat_seconds: Annotated[
+        float,
+        Field(
+            gt=0,
+            description=(
+                "The interval of progress lines when stderr is not a terminal or TERM"
+                " is dumb."
+            ),
+        ),
+    ]
