@@ -15,7 +15,7 @@ tag:
 ```toml
 [project]
 dependencies = [
-  "music-manager-runtime @ git+https://github.com/exbotanical/music-manager-runtime@v0.3.0",
+  "music-manager-runtime @ git+https://github.com/exbotanical/music-manager-runtime@v0.3.1",
 ]
 ```
 
