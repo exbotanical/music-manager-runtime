@@ -35,14 +35,18 @@ class Database:
             path, timeout=BUSY_TIMEOUT_SECONDS, autocommit=True
         )
         database = cls(connection, path)
-        # SQLite reports "database is locked" without waiting when a connection
-        # changes the journal mode while another holds any lock, so processes
-        # create the schema and change the mode one at a time.
-        lock_file = path.with_name(f"{path.name}{SETUP_LOCK_SUFFIX}")
-        with Flock(lock_file, shared=False, timeout=BUSY_TIMEOUT_SECONDS):
-            database._migrate(migrations)
-            _ = connection.execute("PRAGMA journal_mode = WAL")
-        _ = connection.execute("PRAGMA synchronous = NORMAL")
+        try:
+            # SQLite reports "database is locked" without waiting when a connection
+            # changes the journal mode while another holds any lock, so processes
+            # create the schema and change the mode one at a time.
+            lock_file = path.with_name(f"{path.name}{SETUP_LOCK_SUFFIX}")
+            with Flock(lock_file, shared=False, timeout=BUSY_TIMEOUT_SECONDS):
+                database._migrate(migrations)
+                _ = connection.execute("PRAGMA journal_mode = WAL")
+            _ = connection.execute("PRAGMA synchronous = NORMAL")
+        except BaseException:
+            connection.close()
+            raise
         return database
 
     def close(self) -> None:

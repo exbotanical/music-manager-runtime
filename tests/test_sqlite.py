@@ -1,5 +1,7 @@
+import gc
 import sqlite3
 import sys
+import warnings
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
@@ -59,6 +61,19 @@ def test_open_applies_each_migration_once(tmp_path: Path) -> None:
     with Database.open(path, MIGRATIONS) as database:
         reopened = _count(database, "PRAGMA user_version")
     assert (*observed, reopened) == (2, "wal", 1, 2)
+
+
+def test_a_file_that_is_no_database_fails_to_open_and_leaves_no_connection(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "rows.sqlite3"
+    _ = path.write_bytes(b"not a database, but text of more than a page " * 200)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        with pytest.raises(sqlite3.DatabaseError):
+            _ = Database.open(path, MIGRATIONS)
+        _ = gc.collect()
+    assert [w for w in caught if issubclass(w.category, ResourceWarning)] == []
 
 
 def test_a_failed_transaction_changes_nothing(tmp_path: Path) -> None:
